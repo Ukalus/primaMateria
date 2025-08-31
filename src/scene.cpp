@@ -12,7 +12,6 @@
 #include <glbinding/Binding.h>
 
 Scene::Scene(){
-
 }
 
 void Scene::importGltfScene(const std::string path) {
@@ -59,8 +58,13 @@ void Scene::importGltfScene(const std::string path) {
         }
         
         auto obj = std::make_unique<Object3D>(vertices, indices, name);
-
-        addObject(std::move(obj));
+        auto transform = std::make_unique<Transform>();
+        auto entity = std::make_shared<Entity>(
+            name,
+            std::move(transform),
+            std::move(obj)
+        );
+        addEntity(std::move(entity));
         
         std::cout << "Loaded " << vertices.size() / 6 << " vertices and " 
                 << indices.size() / 3 << " triangles." << std::endl;
@@ -75,17 +79,17 @@ void Scene::addCamera(std::unique_ptr<Camera> cam) {
 void Scene::addLight(std::unique_ptr<Light> l) {
     light = std::move(l);
 }
-void Scene::addObject(std::unique_ptr<Object3D> object) {
-    objects.push_back(std::move(object));
+void Scene::addEntity(std::shared_ptr<Entity> n_entity) {
+ entities.push_back(n_entity);
 }
 
 void Scene::reloadAllShaders() {
-    for (const auto& obj : objects) {
-        obj->loadShaders();
-        obj->initLocation(*camera);
-        glUseProgram(obj->shaderProgram);
-        light->createUniform(*obj);
-        obj->draw();
+    for (const auto& ent : entities) {
+        ent->object3D->loadShaders();
+        ent->object3D->initLocation(*camera);
+        glUseProgram(ent->object3D->shaderProgram);
+        light->createUniform(*ent->object3D);
+        ent->object3D->draw();
     }
 }
 
@@ -93,18 +97,18 @@ void Scene::drawAllObjects() {
     
     float time = glfwGetTime();
    
-    for (const auto& obj : objects) {
+    for (const auto& ent : entities) {
         light->update(time);
         
         glm::mat4 model = glm::rotate(
             glm::mat4(1.0f),
             (float)time,
             glm::vec3(0.0f,1.0f,0.0f));
-        obj->updateLocation(model);
-        glUseProgram(obj->shaderProgram);  // bind shader first
-        glUniformMatrix4fv(obj->viewLoc, 1, GL_FALSE, glm::value_ptr(camera->view));
-        glUniformMatrix4fv(obj->projLoc, 1, GL_FALSE, glm::value_ptr(camera->projection));
+        ent->object3D->updateLocation(model);
+        glUseProgram(ent->object3D->shaderProgram);  // bind shader first
+        glUniformMatrix4fv(ent->object3D->viewLoc, 1, GL_FALSE, glm::value_ptr(camera->view));
+        glUniformMatrix4fv(ent->object3D->projLoc, 1, GL_FALSE, glm::value_ptr(camera->projection));
 
-        obj->draw(); 
+        ent->object3D->draw(); 
     }
 }

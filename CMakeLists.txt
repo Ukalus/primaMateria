@@ -93,6 +93,8 @@ add_executable(MyRenderer
     src/camera.cpp
     src/light.cpp
     src/scene.cpp
+    src/transform.cpp
+    src/entity.cpp
 )
 
 target_include_directories(MyRenderer PRIVATE
